@@ -3,7 +3,9 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
-// Safari 15.4 is the bundle's floor, macOS 12's engine (the app's minimum). On macOS 11 the app loads the newer WebKit staged by a Safari update (src-tauri/src/macos_webview.rs). Keep this floor in sync with vite.config.ts.
+// Safari 15.2 is the bundle's floor (macOS 12.1's engine; missing runtime APIs and CSS are
+// filled in by public/compat.js). On macOS 11 the app loads the newer WebKit staged by a
+// Safari update (src-tauri/src/macos_webview.rs). Keep this floor in sync with vite.config.ts.
 // Syntax lowering does not replace newer runtime APIs in dependencies.
 const newerStatics = new Set([
   "Promise.withResolvers",
@@ -84,7 +86,8 @@ export function checkBuild(dir: string): string[] {
   startup.add(resolve(dir, "boot.js"));
   const errors: string[] = [];
   for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
-    if (!file.endsWith(".js")) continue;
+    // CSS text bundled for public/compat.js: data, not code.
+    if (!file.endsWith(".js") || file === "compat-css.js") continue;
     const path = resolve(dir, file);
     for (const error of checkSource(readFileSync(path, "utf8"), startup.has(path))) errors.push(`${file}: ${error}`);
   }
@@ -93,6 +96,6 @@ export function checkBuild(dir: string): string[] {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const errors = checkBuild(resolve("dist"));
-  if (errors.length) throw new Error(`Safari 15.4 compatibility check failed:\n${errors.join("\n")}`);
-  console.log("Safari 15.4 startup API and bundle syntax checks passed");
+  if (errors.length) throw new Error(`Safari 15.2 compatibility check failed:\n${errors.join("\n")}`);
+  console.log("Safari 15.2 startup API and bundle syntax checks passed");
 }

@@ -1,4 +1,5 @@
 import type { AgentEntry } from "@/bindings";
+import { isFocusVisible } from "@/platform/focusVisible";
 import { useTx } from "@/platform/i18n";
 import { SearchField } from "@/ui";
 import clsx from "clsx";
@@ -544,7 +545,7 @@ export function TurnRail({ turns, activeRow, onJump, openRequest = 0, onReturnFo
                 aria-current={tick.active ? "location" : undefined}
                 onClick={() => selectTurn(tick.turn.rowIndex, false)}
                 onFocus={(event) => {
-                  if (event.currentTarget.matches(":focus-visible")) setOpenMode("pinned");
+                  if (isFocusVisible(event.currentTarget)) setOpenMode("pinned");
                   else if (openMode === "closed") openOnHover();
                 }}
               >

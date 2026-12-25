@@ -14,7 +14,7 @@
         details: "启动错误详情",
         timeout: "启动未在 60 秒内完成。",
         outdatedMac:
-          "这台 Mac 的系统网页引擎过旧：OpenIDEA 的界面运行在 macOS 自带的 WebKit 引擎上，需要 macOS 12 Monterey 或更高版本（引擎为 Safari 15.4 或更新）。macOS 11 Big Sur 上请先通过「软件更新」安装最新的 Safari 更新，OpenIDEA 会加载 Apple 随该更新暂存的新版 WebKit；若系统引擎仍低于 Safari 15.4，则无法启动。",
+          "这台 Mac 的系统网页引擎过旧：OpenIDEA 的界面运行在 macOS 自带的 WebKit 引擎上，需要 macOS 12 Monterey 或更高版本（引擎为 Safari 15.2 或更新；较旧引擎缺失的接口与样式由内置的兼容层补上）。macOS 11 Big Sur 上请先通过「软件更新」安装最新的 Safari 更新。",
         outdated:
           "系统的 WebKitGTK 版本过旧：OpenIDEA 需要较新的 WebKitGTK（webkit2gtk-4.1）。请通过系统的包管理器更新后重新打开 OpenIDEA。",
       }
@@ -29,14 +29,14 @@
         details: "Startup error details",
         timeout: "Startup did not finish within 60 seconds.",
         outdatedMac:
-          "The system web engine on this Mac is too old: OpenIDEA's interface runs on macOS's built-in WebKit and needs macOS 12 Monterey or later (Safari 15.4 or newer). On macOS 11 Big Sur, install the latest Safari update in Software Update; OpenIDEA then loads the newer WebKit Apple stages alongside it. Without that update the system engine is too old to start.",
+          "The system web engine on this Mac is too old: OpenIDEA's interface runs on macOS's built-in WebKit and needs macOS 12 Monterey or later (Safari 15.2 or newer; missing APIs and styles are filled in by the built-in compatibility layer). On macOS 11 Big Sur, install the latest Safari update in Software Update.",
         outdated:
           "The system's WebKitGTK is too old: OpenIDEA needs a recent WebKitGTK (webkit2gtk-4.1). Update it with your package manager, then open OpenIDEA again.",
       };
-  // The bundle targets Safari 15.4 (vite.config.ts), so an older system web engine can't
-  // even parse it. structuredClone came with Safari 15.4, and WebKit's user agent doesn't
-  // name its version.
-  const outdated = () => typeof structuredClone !== "function";
+  // The bundle targets Safari 15.2 and public/compat.js fills in what older engines lack;
+  // without compat.js (very old WebKit) startup cannot work. WebKit's user agent doesn't
+  // name its version, so probe for a feature no engine below Safari 15.2 has.
+  const outdated = () => typeof window.__openideaCompat !== "object" && typeof structuredClone !== "function";
   let failed = false;
   let ready = false;
   const describe = (reason) => {
