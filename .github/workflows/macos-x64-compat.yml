@@ -1,0 +1,58 @@
+name: macOS x64 compatibility build
+
+# Manual build of an unsigned Intel macOS .app/.dmg with the Safari 15.2 compatibility
+# layer, for running OpenIDEA on macOS 12.1 (Intel Macs) without a local Rust toolchain.
+# Download the artifacts from the run page and remove the quarantine attribute:
+#   xattr -dr com.apple.quarantine /Applications/OpenIDEA.app
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+  TARGET: x86_64-apple-darwin
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { version: 11 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with: { targets: "${{ env.TARGET }}" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { key: "${{ env.TARGET }}", cache-on-failure: true }
+      - run: pnpm install --frozen-lockfile
+      # tauri-action takes the first tauri.conf.json it finds in the checkout, and mobile/ sorts
+      # before src-tauri/.
+      - name: Hide the mobile app's config
+        run: rm mobile/tauri.conf.json
+      # Unsigned ad-hoc build: no signing identity or updater key needed. The app's
+      # beforeBuildCommand runs the frontend build with the Safari 15.2 check.
+      - name: Build app and dmg
+        run: |
+          pnpm tauri build --target "$TARGET" --bundles app,dmg \
+            --config '{"bundle":{"createUpdaterArtifacts":false,"macOS":{"signingIdentity":"-"}}}'
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          bundle="target/$TARGET/release/bundle"
+          app="$bundle/macos/OpenIDEA.app"
+          ditto -c -k --keepParent "$app" artifacts/OpenIDEA-x64-compat.app.zip
+          cp "$bundle"/dmg/*.dmg artifacts/
+          ls -lh artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openidea-macos-x64-compat
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 14

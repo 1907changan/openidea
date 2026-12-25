@@ -260,6 +260,13 @@ function remember(k: string, r: Result) {
   cache.set(k, r);
 }
 
+/** KaTeX labels holding MathML: `:has(> math)` spelled out for engines without `:has()`. */
+function katexLabels(fragment: ParentNode): HTMLElement[] {
+  return [...fragment.querySelectorAll<HTMLElement>("foreignObject .katex")].filter((label) =>
+    [...label.children].some((child) => child.localName === "math"),
+  );
+}
+
 function show(block: HTMLElement, result: Result | null, stale?: Node) {
   block.querySelector(`:scope > .${OUTPUT_CLASS}`)?.remove();
   block.querySelector(`:scope > [${TOOLS_ATTR}]`)?.remove();
@@ -269,7 +276,7 @@ function show(block: HTMLElement, result: Result | null, stale?: Node) {
   if (result && "svg" in result) {
     const drawing = localSvg(reid(result.svg));
     // WebKit paints relatively positioned MathML wrappers at the SVG origin
-    for (const label of drawing.querySelectorAll<HTMLElement>("foreignObject .katex:has(> math)")) {
+    for (const label of katexLabels(drawing)) {
       label.style.position = "static";
     }
     svg = drawing.querySelector("svg");
@@ -325,7 +332,7 @@ export async function renderMermaidSvg(
   if (!result) return null;
   if ("error" in result) return result;
   const frag = localSvg(reid(result.svg));
-  for (const label of frag.querySelectorAll<HTMLElement>("foreignObject .katex:has(> math)")) {
+  for (const label of katexLabels(frag)) {
     label.style.position = "static";
   }
   const svgEl = frag.querySelector("svg");

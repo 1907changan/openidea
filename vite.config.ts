@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
+import { compatCssPlugin } from "./scripts/vite-compat-css";
 
 /**
  * Splits the icon SVG strings into a small core set used by the first frame and the rest,
@@ -84,7 +85,7 @@ function mdxGuestBundlePlugin(): Plugin {
         },
         build: {
           write: false,
-          target: "safari15.4",
+          target: "safari15.2",
           minify: "oxc",
           sourcemap: false,
           lib: {
@@ -137,7 +138,7 @@ export default defineConfig(({ mode }) => ({
         : "width=device-width, initial-scale=1.0",
     ),
   },
-  plugins: [iconsPlugin(mode !== "production" && mode !== "perf"), react(), mdxGuestBundlePlugin()],
+  plugins: [iconsPlugin(mode !== "production" && mode !== "perf"), react(), mdxGuestBundlePlugin(), compatCssPlugin()],
   resolve: {
     alias: [
       { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
@@ -189,7 +190,7 @@ export default defineConfig(({ mode }) => ({
     ],
   },
   build: {
-    target: "safari15.4",
+    target: "safari15.2",
     // No source maps in the shipped bundle: Tauri embeds every file in `dist/`,
     // and the maps added ~17 MB (brotli-compressed) to the app for no runtime benefit.
     sourcemap: false,

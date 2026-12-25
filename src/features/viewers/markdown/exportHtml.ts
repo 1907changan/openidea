@@ -149,7 +149,9 @@ async function embedImages(root: HTMLElement, file: string, page: string): Promi
 
 async function typesetMath(root: HTMLElement) {
   const { renderMathSvg } = await import("./mathSvg");
-  for (const block of root.querySelectorAll<HTMLElement>(":scope > :has([data-math])")) {
+  for (const block of [...root.children].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && el.querySelector("[data-math]") !== null,
+  )) {
     renderMathSvg(block);
     // What MathJax does not take. MathML needs neither KaTeX's stylesheet nor its fonts.
     const rest = block.querySelectorAll("[data-math]");
